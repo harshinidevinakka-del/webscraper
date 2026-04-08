@@ -11,6 +11,7 @@ WebScraper Pro is a small scraping toolkit with:
 - more reliable row extraction in the backend
 - support for generic attributes like `attr:data-id`
 - automatic normalization of relative `href` and `src` values
+- automatic CSV file generation after every scrape
 - clearer warnings, validation, and status messages
 - cleaner docs and repo setup for git
 
@@ -39,12 +40,16 @@ uvicorn main:app --reload --port 8000
 4. Open `index.html` in a browser.
 5. Click `Connect`, then run `Preview` or `Run scrape`.
 
+Each scrape now also saves a CSV automatically into the `output/` folder.
+
 ## API endpoints
 
 - `GET /health` - backend status check
 - `POST /scrape` - scrape multiple pages
 - `POST /preview` - scrape only one page
 - `GET /fetch-html` - fetch raw HTML for the schema builder
+
+The scrape response includes the saved CSV path in `csv_file`.
 
 ## Recommended practice sites
 

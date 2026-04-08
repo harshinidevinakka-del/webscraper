@@ -6,6 +6,8 @@ Run: python -m uvicorn main:app --reload --port 8000
 from __future__ import annotations
 
 import asyncio
+import csv
+from pathlib import Path
 import time
 from typing import List, Optional
 from urllib.parse import urljoin
@@ -52,6 +54,11 @@ class ScrapeResponse(BaseModel):
     duration_seconds: float
     errors: List[str]
     warnings: List[str] = PydanticField(default_factory=list)
+    csv_file: str = ""
+
+
+OUTPUT_DIR = Path(__file__).resolve().parent / "output"
+OUTPUT_DIR.mkdir(exist_ok=True)
 
 
 def normalize_attr_name(field_type: str) -> Optional[str]:
@@ -198,6 +205,23 @@ def validate_request(req: ScrapeRequest) -> List[str]:
     return warnings
 
 
+def save_records_to_csv(records: List[dict]) -> str:
+    timestamp = time.strftime("%Y%m%d_%H%M%S")
+    csv_path = OUTPUT_DIR / f"scraped_data_{timestamp}.csv"
+
+    if not records:
+        csv_path.write_text("No records found\n", encoding="utf-8")
+        return str(csv_path)
+
+    fieldnames = list(records[0].keys())
+    with csv_path.open("w", newline="", encoding="utf-8") as csv_file:
+        writer = csv.DictWriter(csv_file, fieldnames=fieldnames)
+        writer.writeheader()
+        writer.writerows(records)
+
+    return str(csv_path)
+
+
 @app.get("/")
 async def root():
     return {"status": "WebScraper Pro API running", "docs": "/docs", "version": app.version}
@@ -257,6 +281,7 @@ async def scrape(req: ScrapeRequest):
                 break
 
     duration = round(time.time() - start, 2)
+    csv_file = save_records_to_csv(all_rows)
     return ScrapeResponse(
         records=all_rows,
         pages_scraped=pages_done,
@@ -265,6 +290,7 @@ async def scrape(req: ScrapeRequest):
         duration_seconds=duration,
         errors=errors,
         warnings=warnings,
+        csv_file=csv_file,
     )
 
 

@@ -1,6 +1,7 @@
 import unittest
+from pathlib import Path
 
-from main import build_page_url, extract_value, scrape_page
+from main import OUTPUT_DIR, build_page_url, extract_value, save_records_to_csv, scrape_page
 from bs4 import BeautifulSoup
 
 
@@ -53,6 +54,12 @@ class WebScraperTests(unittest.TestCase):
         self.assertEqual(parsed[0]["price"], "GBP 51.77")
         self.assertIn("Three", parsed[0]["rating"])
         self.assertEqual(parsed[1]["link"], "https://books.toscrape.com/catalogue/book-2.html")
+
+    def test_save_records_to_csv_creates_file(self):
+        path = Path(save_records_to_csv([{"name": "Book One", "price": "GBP 51.77"}]))
+        self.assertTrue(path.exists())
+        self.assertEqual(path.parent, OUTPUT_DIR)
+        path.unlink()
 
 
 if __name__ == "__main__":
