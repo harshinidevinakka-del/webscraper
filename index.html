@@ -1,0 +1,684 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>WebScraper Pro v2</title>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#0f1117;--bg2:#181b24;--bg3:#1e2232;
+  --border:#2a2f45;--border2:#3a4060;
+  --text:#e8eaf6;--text2:#8892b0;--text3:#4a5280;
+  --blue:#378ADD;--blue-d:#185FA5;--blue-bg:#0d2040;
+  --green:#3B6D11;--green-bg:#0d2010;--green-l:#97C459;
+  --amber:#EF9F27;--amber-bg:#2a1a00;
+  --red:#E24B4A;--red-bg:#2a0d0d;
+  --radius:8px;--radius-lg:12px;
+}
+body{background:var(--bg);color:var(--text);font-family:'Segoe UI',system-ui,sans-serif;height:100vh;display:flex;flex-direction:column;overflow:hidden;font-size:14px}
+
+/* TOPBAR */
+.topbar{display:flex;align-items:center;gap:12px;padding:10px 18px;background:var(--bg2);border-bottom:1px solid var(--border);flex-shrink:0}
+.logo{display:flex;align-items:center;gap:9px;font-size:15px;font-weight:600}
+.logo-icon{width:30px;height:30px;background:var(--blue-d);border-radius:var(--radius);display:flex;align-items:center;justify-content:center}
+.logo-icon svg{width:17px;height:17px}
+.badge{font-size:10px;font-weight:700;padding:2px 8px;border-radius:100px;background:var(--blue-bg);color:var(--blue);border:1px solid var(--blue-d);letter-spacing:.04em}
+.api-status{margin-left:12px;font-size:12px;display:flex;align-items:center;gap:6px;color:var(--text2)}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--red)}
+.dot.ok{background:var(--green-l)}
+.topbar-right{margin-left:auto;display:flex;gap:8px;align-items:center}
+.api-input{background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius);padding:5px 10px;color:var(--text);font-size:12px;width:210px}
+
+/* BUTTONS */
+.btn{font-size:13px;padding:7px 16px;border-radius:var(--radius);border:1px solid var(--border2);background:var(--bg3);color:var(--text);cursor:pointer;font-family:inherit;transition:all .15s;white-space:nowrap}
+.btn:hover{border-color:var(--blue);color:var(--blue)}
+.btn:active{transform:scale(.97)}
+.btn:disabled{opacity:.4;cursor:not-allowed;transform:none}
+.btn-primary{background:var(--blue-d);color:#fff;border-color:var(--blue-d)}
+.btn-primary:hover{background:var(--blue);border-color:var(--blue);color:#fff}
+.btn-success{background:var(--green);color:#fff;border-color:var(--green)}
+.btn-success:hover{background:#4a8a18;color:#fff}
+.btn-preview{background:var(--amber-bg);color:var(--amber);border-color:#5a3a00}
+.btn-preview:hover{background:#3a2200}
+.btn-sm{font-size:12px;padding:5px 12px}
+
+/* LAYOUT */
+.main{display:flex;flex:1;overflow:hidden}
+.sidebar{width:310px;flex-shrink:0;background:var(--bg2);border-right:1px solid var(--border);display:flex;flex-direction:column;overflow-y:auto}
+.sidebar-section{padding:14px 16px;border-bottom:1px solid var(--border)}
+.section-label{font-size:10px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.08em;margin-bottom:10px}
+.content{flex:1;display:flex;flex-direction:column;overflow:hidden;background:var(--bg)}
+
+/* FORM */
+.input-label{font-size:11px;color:var(--text2);margin-bottom:4px;margin-top:8px}
+input[type=text],input[type=url],select,textarea{width:100%;font-size:13px;padding:7px 10px;border:1px solid var(--border);border-radius:var(--radius);background:var(--bg3);color:var(--text);font-family:inherit;transition:border-color .15s}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--blue)}
+select option{background:var(--bg3)}
+
+/* PRESETS */
+.preset-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.preset-card{border:1px solid var(--border);border-radius:var(--radius);padding:8px 10px;cursor:pointer;transition:all .15s}
+.preset-card:hover,.preset-card.active{border-color:var(--blue);background:var(--blue-bg)}
+.preset-name{font-size:12px;font-weight:600}
+.preset-desc{font-size:11px;color:var(--text2);margin-top:2px}
+
+/* FIELDS */
+.field-row{display:flex;align-items:center;gap:5px;margin-bottom:6px}
+.field-row input{flex:1;min-width:0}
+.ftype{width:74px;flex-shrink:0;font-size:12px}
+.add-btn{font-size:12px;color:var(--blue);background:none;border:none;cursor:pointer;padding:4px 0}
+.del-btn{background:none;border:none;color:var(--text3);cursor:pointer;font-size:15px;padding:2px 5px;flex-shrink:0}
+.del-btn:hover{color:var(--red)}
+
+/* TOGGLE */
+.toggle-row{display:flex;align-items:center;justify-content:space-between;padding:5px 0}
+.toggle{position:relative;width:34px;height:19px;flex-shrink:0}
+.toggle input{opacity:0;width:0;height:0}
+.knob{position:absolute;top:0;left:0;right:0;bottom:0;background:var(--border2);border-radius:100px;cursor:pointer;transition:.2s}
+.knob::before{content:"";position:absolute;width:13px;height:13px;left:3px;bottom:3px;background:#fff;border-radius:50%;transition:.2s}
+input:checked+.knob{background:var(--blue-d)}
+input:checked+.knob::before{transform:translateX(15px)}
+
+/* TABS */
+.tabs{display:flex;background:var(--bg2);border-bottom:1px solid var(--border);padding:0 18px;flex-shrink:0}
+.tab{font-size:13px;padding:11px 16px;border-bottom:2px solid transparent;cursor:pointer;color:var(--text2);margin-bottom:-1px;transition:color .15s}
+.tab:hover{color:var(--text)}
+.tab.active{border-bottom-color:var(--blue);color:var(--text);font-weight:600}
+
+/* TAB PANES */
+.tab-pane{display:none;flex:1;overflow:auto;padding:18px;flex-direction:column}
+.tab-pane.active{display:flex}
+
+/* METRICS */
+.metric-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:16px}
+.metric-card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius-lg);padding:14px 16px}
+.metric-label{font-size:11px;color:var(--text2);margin-bottom:4px}
+.metric-value{font-size:24px;font-weight:700;color:var(--text)}
+.metric-sub{font-size:11px;color:var(--text3);margin-top:2px}
+
+/* PROGRESS */
+.progress-wrap{margin-bottom:16px}
+.progress-header{display:flex;justify-content:space-between;font-size:12px;color:var(--text2);margin-bottom:6px}
+.progress-bg{height:5px;background:var(--bg3);border-radius:100px;overflow:hidden}
+.progress-fill{height:100%;background:linear-gradient(90deg,var(--blue-d),var(--blue));border-radius:100px;transition:width .4s}
+
+/* FILTER */
+.filter-row{display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap}
+.filter-row input{flex:1;min-width:150px}
+.filter-row select{width:140px}
+
+/* TABLE */
+.table-wrap{overflow:auto;border:1px solid var(--border);border-radius:var(--radius-lg);flex:1;background:var(--bg2);min-height:200px}
+table{width:100%;border-collapse:collapse;font-size:13px;table-layout:fixed}
+th{background:var(--bg3);padding:9px 13px;text-align:left;font-size:11px;font-weight:700;color:var(--text2);text-transform:uppercase;letter-spacing:.05em;border-bottom:1px solid var(--border);position:sticky;top:0}
+td{padding:9px 13px;border-bottom:1px solid var(--border);word-break:break-word;color:var(--text)}
+tr:last-child td{border-bottom:none}
+tr:hover td{background:var(--bg3)}
+.chip{display:inline-block;font-size:11px;font-weight:600;padding:2px 8px;border-radius:100px}
+.chip-green{background:var(--green-bg);color:var(--green-l);border:1px solid var(--green)}
+.chip-amber{background:var(--amber-bg);color:var(--amber);border:1px solid #5a3a00}
+.chip-blue{background:var(--blue-bg);color:var(--blue);border:1px solid var(--blue-d)}
+
+/* EMPTY / ERROR */
+.empty-state{text-align:center;padding:60px 24px;color:var(--text2);width:100%}
+.empty-icon{font-size:36px;margin-bottom:14px}
+.empty-title{font-size:16px;font-weight:600;color:var(--text);margin-bottom:6px}
+.error-box{background:var(--red-bg);border:1px solid var(--red);border-radius:var(--radius);padding:12px 16px;margin-bottom:14px;font-size:13px;color:var(--red)}
+.warn-box{background:var(--amber-bg);border:1px solid #5a3a00;border-radius:var(--radius);padding:10px 14px;margin-bottom:12px;font-size:12px;color:var(--amber)}
+
+/* LOG */
+.log-area{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius-lg);padding:14px;font-family:'Cascadia Code','Fira Code',monospace;font-size:12px;line-height:1.8;height:420px;overflow-y:auto}
+.log-info{color:var(--blue)}
+.log-success{color:var(--green-l)}
+.log-warn{color:var(--amber)}
+.log-error{color:var(--red)}
+
+/* ANALYTICS */
+.bar-row{display:flex;align-items:center;gap:10px;margin-bottom:7px}
+.bar-label{width:80px;font-size:11px;color:var(--text2);text-align:right;flex-shrink:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bar-bg{flex:1;background:var(--bg3);border-radius:4px;height:18px;overflow:hidden}
+.bar-fill{height:100%;background:var(--blue-d);border-radius:4px;transition:width .5s}
+.bar-val{width:60px;font-size:11px;color:var(--text2);flex-shrink:0}
+
+/* STATUS BAR */
+.statusbar{display:flex;align-items:center;gap:12px;padding:8px 18px;background:var(--bg2);border-top:1px solid var(--border);font-size:12px;color:var(--text2);flex-shrink:0}
+.status-dot{width:7px;height:7px;border-radius:50%;background:var(--green-l)}
+.status-dot.running{background:var(--amber);animation:pulse 1s infinite}
+.status-dot.error{background:var(--red)}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
+
+/* SCHEMA */
+.schema-tag{display:inline-flex;align-items:center;gap:5px;font-size:11px;padding:3px 9px;border-radius:100px;background:var(--blue-bg);color:var(--blue);border:1px solid var(--blue-d);margin:3px 3px 3px 0;cursor:pointer}
+.schema-tag:hover{background:var(--blue-d);color:#fff}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="logo">
+    <div class="logo-icon">
+      <svg viewBox="0 0 16 16" fill="none" stroke="white" stroke-width="1.5"><circle cx="8" cy="8" r="6"/><circle cx="8" cy="8" r="2.5" fill="white" stroke="none"/><line x1="8" y1="2" x2="8" y2="4"/><line x1="8" y1="12" x2="8" y2="14"/><line x1="2" y1="8" x2="4" y2="8"/><line x1="12" y1="8" x2="14" y2="8"/></svg>
+    </div>
+    WebScraper Pro
+  </div>
+  <span class="badge">v2 LIVE</span>
+  <div class="api-status">
+    <div class="dot" id="apiDot"></div>
+    <span id="apiStatusText">Not connected</span>
+  </div>
+  <div class="topbar-right">
+    <input class="api-input" id="apiBase" value="http://localhost:8000" placeholder="http://localhost:8000"/>
+    <button class="btn btn-sm" onclick="checkHealth()">Connect</button>
+    <button class="btn btn-sm btn-preview" onclick="runPreview()" id="previewBtn" disabled>Preview (1 page)</button>
+    <button class="btn btn-sm" onclick="exportCSV()" id="csvBtn" disabled>Export CSV</button>
+    <button class="btn btn-sm btn-success" onclick="exportJSON()" id="jsonBtn" disabled>Export JSON</button>
+    <button class="btn btn-sm btn-primary" onclick="runScrape()" id="scrapeBtn" disabled>▶ Run Scrape</button>
+  </div>
+</div>
+
+<div class="main">
+  <!-- SIDEBAR -->
+  <div class="sidebar">
+
+    <div class="sidebar-section">
+      <div class="section-label">Quick Presets</div>
+      <div class="preset-grid">
+        <div class="preset-card active" onclick="loadPreset('ecommerce',this)"><div class="preset-name">E-commerce</div><div class="preset-desc">Name, price, rating</div></div>
+        <div class="preset-card" onclick="loadPreset('news',this)"><div class="preset-name">News</div><div class="preset-desc">Title, date, author</div></div>
+        <div class="preset-card" onclick="loadPreset('jobs',this)"><div class="preset-name">Jobs</div><div class="preset-desc">Title, company, loc</div></div>
+        <div class="preset-card" onclick="loadPreset('reviews',this)"><div class="preset-name">Reviews</div><div class="preset-desc">Stars, text, user</div></div>
+      </div>
+    </div>
+
+    <div class="sidebar-section">
+      <div class="section-label">Target URL</div>
+      <input type="url" id="targetUrl" value="https://books.toscrape.com" placeholder="https://example.com"/>
+      <div class="input-label">Container selector (parent card)</div>
+      <input type="text" id="containerSel" value="article.product_pod" placeholder="article.product_pod"/>
+      <div class="input-label">Pagination mode</div>
+      <select id="paginationMode">
+        <option value="next_button">Next button (auto-follow)</option>
+        <option value="pattern">Page number pattern</option>
+        <option value="auto">Auto detect</option>
+      </select>
+      <div class="input-label">Next button selector</div>
+      <input type="text" id="nextBtnSel" value="li.next a" placeholder="li.next a"/>
+      <div class="input-label">Pagination pattern (for pattern mode)</div>
+      <input type="text" id="paginationUrl" value="catalogue/page-{n}.html" placeholder="?page={n}"/>
+      <div class="input-label">Max pages</div>
+      <input type="text" id="maxPages" value="3" style="width:70px"/>
+    </div>
+
+    <div class="sidebar-section">
+      <div class="section-label">CSS Selectors / Fields</div>
+      <div id="fieldRows"></div>
+      <button class="add-btn" onclick="addField()">+ Add field</button>
+    </div>
+
+    <div class="sidebar-section">
+      <div class="section-label">Scraping Options</div>
+      <div class="toggle-row"><span>Deduplicate rows</span><label class="toggle"><input type="checkbox" id="optDedup" checked><span class="knob"></span></label></div>
+      <div class="toggle-row"><span>Trim whitespace</span><label class="toggle"><input type="checkbox" id="optTrim" checked><span class="knob"></span></label></div>
+      <div class="toggle-row"><span>Skip empty rows</span><label class="toggle"><input type="checkbox" id="optSkipEmpty" checked><span class="knob"></span></label></div>
+      <div class="input-label">Retries per page</div>
+      <input type="text" id="retries" value="2" style="width:60px"/>
+      <div class="input-label">Delay between pages (ms)</div>
+      <input type="text" id="delay" value="1200" style="width:80px"/>
+      <div class="input-label">User-Agent</div>
+      <input type="text" id="userAgent" value="Mozilla/5.0 (compatible; WebScraperPro/2.0)"/>
+    </div>
+
+    <div class="sidebar-section">
+      <div class="section-label">Validate Selector (live test)</div>
+      <div class="input-label">CSS selector to test</div>
+      <input type="text" id="validateSel" placeholder=".price_color"/>
+      <button class="btn btn-sm btn-primary" style="margin-top:8px;width:100%" onclick="validateSelector()">Test selector</button>
+      <div id="validateResult" style="margin-top:8px;font-size:12px;color:var(--text2)"></div>
+    </div>
+
+  </div>
+
+  <!-- CONTENT -->
+  <div class="content">
+    <div class="tabs">
+      <div class="tab active" onclick="switchTab('results',this)">Results</div>
+      <div class="tab" onclick="switchTab('log',this)">Activity log</div>
+      <div class="tab" onclick="switchTab('analytics',this)">Analytics</div>
+      <div class="tab" onclick="switchTab('schema',this)">Schema builder</div>
+    </div>
+
+    <!-- RESULTS -->
+    <div class="tab-pane active" id="tab-results">
+      <div class="metric-grid">
+        <div class="metric-card"><div class="metric-label">Records</div><div class="metric-value" id="metRecords">0</div><div class="metric-sub">total rows</div></div>
+        <div class="metric-card"><div class="metric-label">Pages</div><div class="metric-value" id="metPages">0</div><div class="metric-sub">scraped / attempted</div></div>
+        <div class="metric-card"><div class="metric-label">Success rate</div><div class="metric-value" id="metSuccess">—</div><div class="metric-sub">% pages ok</div></div>
+        <div class="metric-card"><div class="metric-label">Duration</div><div class="metric-value" id="metTime">—</div><div class="metric-sub">seconds</div></div>
+      </div>
+      <div class="progress-wrap" id="progressWrap" style="display:none">
+        <div class="progress-header"><span id="progressLabel">Sending request…</span><span id="progressPct"></span></div>
+        <div class="progress-bg"><div class="progress-fill" id="progressFill" style="width:0%"></div></div>
+      </div>
+      <div id="errorBox" class="error-box" style="display:none"></div>
+      <div id="warnBox" class="warn-box" style="display:none"></div>
+      <div class="filter-row">
+        <input type="text" placeholder="Search results…" oninput="filterTable(this.value)" id="searchBox"/>
+        <select id="colFilter" onchange="filterTable(document.getElementById('searchBox').value)"><option value="">All columns</option></select>
+        <button class="btn btn-sm" onclick="clearResults()">Clear</button>
+      </div>
+      <div class="table-wrap">
+        <div id="tableArea">
+          <div class="empty-state"><div class="empty-icon">🕷</div><div class="empty-title">No results yet</div><div>Connect to backend → click Run Scrape</div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- LOG -->
+    <div class="tab-pane" id="tab-log">
+      <div style="display:flex;justify-content:space-between;margin-bottom:12px;align-items:center">
+        <span style="font-weight:600">Activity log</span>
+        <button class="btn btn-sm" onclick="document.getElementById('logArea').innerHTML='<div class=log-info>[cleared]</div>'">Clear</button>
+      </div>
+      <div class="log-area" id="logArea"><div class="log-info">[info] WebScraper Pro v2 ready. Connect and run a scrape.</div></div>
+    </div>
+
+    <!-- ANALYTICS -->
+    <div class="tab-pane" id="tab-analytics">
+      <div class="metric-grid" style="grid-template-columns:repeat(3,minmax(0,1fr))">
+        <div class="metric-card"><div class="metric-label">Avg price</div><div class="metric-value" id="anAvgPrice">—</div></div>
+        <div class="metric-card"><div class="metric-label">Avg rating</div><div class="metric-value" id="anAvgRating">—</div></div>
+        <div class="metric-card"><div class="metric-label">Duplicates removed</div><div class="metric-value" id="anDups">0</div></div>
+      </div>
+      <div id="analyticsChart" style="margin-top:12px"></div>
+      <div id="analyticsMsg" style="color:var(--text2);font-size:13px;margin-top:14px">Run a scrape to see analytics.</div>
+    </div>
+
+    <!-- SCHEMA BUILDER -->
+    <div class="tab-pane" id="tab-schema">
+      <p style="font-size:13px;color:var(--text2);margin-bottom:10px">Fetch live HTML to auto-detect field selectors.</p>
+      <div style="display:flex;gap:8px;margin-bottom:10px">
+        <input type="url" id="schemaUrl" placeholder="https://books.toscrape.com" style="flex:1"/>
+        <button class="btn btn-sm btn-primary" onclick="fetchSchemaHtml()">Fetch HTML</button>
+      </div>
+      <textarea id="schemaPaste" placeholder="…or paste raw HTML snippet here" style="height:130px;width:100%;margin-bottom:10px"></textarea>
+      <button class="btn btn-sm btn-primary" onclick="autoDetect()">Auto-detect fields</button>
+      <div id="schemaResult" style="margin-top:14px;font-size:13px;color:var(--text2)"></div>
+    </div>
+
+    <div class="statusbar">
+      <div class="status-dot" id="statusDot"></div>
+      <span id="statusText">Ready</span>
+      <span style="margin-left:auto" id="statusRight"></span>
+    </div>
+  </div>
+</div>
+
+<script>
+// ── State ────────────────────────────────────────────────────────────────────
+var scrapedData = [];
+var fields = [];
+var apiConnected = false;
+
+// ── Presets ──────────────────────────────────────────────────────────────────
+var presets = {
+  ecommerce: {
+    url: "https://books.toscrape.com",
+    container: "article.product_pod",
+    mode: "next_button",
+    nextBtn: "li.next a",
+    pattern: "catalogue/page-{n}.html",
+    fields: [
+      {name:"name",    selector:"h3 a",         type:"text"},
+      {name:"price",   selector:".price_color",  type:"text"},
+      {name:"rating",  selector:".star-rating",  type:"attr"}
+    ]
+  },
+  news: {
+    url: "", container: "article", mode: "pattern", nextBtn: "a.next", pattern: "?page={n}",
+    fields: [{name:"title",selector:"h2 a",type:"text"},{name:"date",selector:"time",type:"text"},{name:"author",selector:".author",type:"text"}]
+  },
+  jobs: {
+    url: "", container: ".job-card", mode: "pattern", nextBtn: "a.next", pattern: "?page={n}",
+    fields: [{name:"title",selector:".job-title",type:"text"},{name:"company",selector:".company",type:"text"},{name:"location",selector:".location",type:"text"}]
+  },
+  reviews: {
+    url: "", container: ".review", mode: "pattern", nextBtn: "a.next", pattern: "?page={n}",
+    fields: [{name:"stars",selector:".rating",type:"text"},{name:"review",selector:".review-text",type:"text"},{name:"user",selector:".reviewer",type:"text"}]
+  }
+};
+
+// ── Helpers ───────────────────────────────────────────────────────────────────
+function apiBase(){ return document.getElementById('apiBase').value.replace(/\/$/,''); }
+
+function log(type, msg){
+  var ts = new Date().toTimeString().slice(0,8);
+  var line = document.createElement('div');
+  line.className = 'log-'+type;
+  line.textContent = '['+ts+'] '+msg;
+  var area = document.getElementById('logArea');
+  area.appendChild(line);
+  area.scrollTop = area.scrollHeight;
+}
+
+function setStatus(state, text){
+  var dot = document.getElementById('statusDot');
+  dot.className = 'status-dot'+(state==='running'?' running':state==='error'?' error':'');
+  document.getElementById('statusText').textContent = text;
+}
+
+// ── Backend connection ────────────────────────────────────────────────────────
+function checkHealth(){
+  log('info','Connecting to '+apiBase()+'…');
+  fetch(apiBase()+'/health')
+    .then(function(r){ if(!r.ok) throw new Error('HTTP '+r.status); return r.json(); })
+    .then(function(){
+      apiConnected = true;
+      document.getElementById('apiDot').className = 'dot ok';
+      document.getElementById('apiStatusText').textContent = 'Connected';
+      ['scrapeBtn','previewBtn'].forEach(function(id){ document.getElementById(id).disabled=false; });
+      log('success','Backend connected ✓');
+      setStatus('ok','Backend connected');
+    })
+    .catch(function(e){
+      apiConnected = false;
+      document.getElementById('apiDot').className = 'dot';
+      document.getElementById('apiStatusText').textContent = 'Not connected';
+      ['scrapeBtn','previewBtn'].forEach(function(id){ document.getElementById(id).disabled=true; });
+      log('error','Connection failed: '+e.message+' — Is uvicorn running?');
+      setStatus('error','Not connected');
+    });
+}
+
+// ── Build request body ────────────────────────────────────────────────────────
+function buildRequest(maxPages){
+  return {
+    url: document.getElementById('targetUrl').value,
+    container_selector: document.getElementById('containerSel').value || null,
+    fields: fields.map(function(f){ return {name:f.name, selector:f.selector, type:f.type}; }),
+    pagination_mode: document.getElementById('paginationMode').value,
+    next_button_selector: document.getElementById('nextBtnSel').value || "li.next a",
+    pagination_pattern: document.getElementById('paginationUrl').value || "?page={n}",
+    max_pages: parseInt(document.getElementById('maxPages').value) || 3,
+    delay_ms: parseInt(document.getElementById('delay').value) || 1200,
+    retries: parseInt(document.getElementById('retries').value) || 2,
+    dedup: document.getElementById('optDedup').checked,
+    trim: document.getElementById('optTrim').checked,
+    skip_empty: document.getElementById('optSkipEmpty').checked,
+    user_agent: document.getElementById('userAgent').value
+  };
+}
+
+// ── Scrape / Preview ──────────────────────────────────────────────────────────
+function runPreview(){ doScrape('/preview', buildRequest(1)); }
+function runScrape(){  doScrape('/scrape',  buildRequest()); }
+
+function doScrape(endpoint, req){
+  if(!apiConnected){ alert('Connect to backend first.'); return; }
+  scrapedData = [];
+  document.getElementById('errorBox').style.display='none';
+  document.getElementById('warnBox').style.display='none';
+  setStatus('running','Scraping…');
+  document.getElementById('progressWrap').style.display='block';
+  document.getElementById('progressFill').style.width='8%';
+  document.getElementById('progressLabel').textContent='Sending request…';
+  document.getElementById('scrapeBtn').disabled=true;
+  document.getElementById('previewBtn').disabled=true;
+  document.getElementById('tableArea').innerHTML='<div class="empty-state"><div style="color:var(--text2)">Scraping in progress…</div></div>';
+  log('info','POST '+apiBase()+endpoint+' | url='+req.url+' | mode='+req.pagination_mode+' | max_pages='+req.max_pages);
+
+  var prog=8;
+  var ticker=setInterval(function(){ prog=Math.min(prog+4,88); document.getElementById('progressFill').style.width=prog+'%'; },700);
+
+  fetch(apiBase()+endpoint,{
+    method:'POST',
+    headers:{'Content-Type':'application/json'},
+    body:JSON.stringify(req)
+  })
+  .then(function(r){ if(!r.ok) return r.json().then(function(d){ throw new Error(d.detail||'HTTP '+r.status); }); return r.json(); })
+  .then(function(data){
+    clearInterval(ticker);
+    document.getElementById('progressFill').style.width='100%';
+    setTimeout(function(){ document.getElementById('progressWrap').style.display='none'; },500);
+
+    scrapedData = data.records;
+    document.getElementById('metRecords').textContent = data.total_records;
+    document.getElementById('metPages').textContent = data.pages_scraped+'/'+data.pages_attempted;
+    document.getElementById('metSuccess').textContent = (data.success_rate||0)+'%';
+    document.getElementById('metTime').textContent = data.duration_seconds+'s';
+    document.getElementById('anDups').textContent = data.duplicates_removed;
+    document.getElementById('statusRight').textContent = 'Dups removed: '+data.duplicates_removed;
+    document.getElementById('csvBtn').disabled=false;
+    document.getElementById('jsonBtn').disabled=false;
+
+    if(data.errors && data.errors.length){
+      var eb=document.getElementById('errorBox');
+      eb.textContent='Errors: '+data.errors.join(' | ');
+      eb.style.display='block';
+      data.errors.forEach(function(e){ log('error',e); });
+    }
+    if(data.warnings && data.warnings.length){
+      var wb=document.getElementById('warnBox');
+      wb.textContent='Warnings: '+data.warnings.slice(0,3).join(' | ');
+      wb.style.display='block';
+    }
+
+    log('success','Done — '+data.total_records+' records | '+data.pages_scraped+'/'+data.pages_attempted+' pages | '+data.duration_seconds+'s | success '+data.success_rate+'%');
+    renderTable(scrapedData);
+    updateAnalytics();
+    setStatus('ok','Done — '+data.total_records+' records scraped');
+  })
+  .catch(function(e){
+    clearInterval(ticker);
+    document.getElementById('progressWrap').style.display='none';
+    var eb=document.getElementById('errorBox');
+    eb.textContent='Error: '+e.message;
+    eb.style.display='block';
+    log('error','Scrape failed: '+e.message);
+    setStatus('error','Error — '+e.message);
+  })
+  .finally(function(){
+    document.getElementById('scrapeBtn').disabled=!apiConnected;
+    document.getElementById('previewBtn').disabled=!apiConnected;
+  });
+}
+
+// ── Table rendering ───────────────────────────────────────────────────────────
+function renderTable(data){
+  if(!data||!data.length){
+    document.getElementById('tableArea').innerHTML='<div class="empty-state"><div class="empty-title">No data</div><div>Check CSS selectors match the page.</div></div>';
+    return;
+  }
+  var keys=Object.keys(data[0]);
+  var sel=document.getElementById('colFilter');
+  sel.innerHTML='<option value="">All columns</option>';
+  keys.forEach(function(k){ var o=document.createElement('option'); o.value=k; o.textContent=k; sel.appendChild(o); });
+  var html='<table><thead><tr><th style="width:40px">#</th>';
+  keys.forEach(function(k){ html+='<th>'+k+'</th>'; });
+  html+='</tr></thead><tbody>';
+  data.forEach(function(row,i){
+    html+='<tr><td style="color:var(--text3)">'+(i+1)+'</td>';
+    keys.forEach(function(k){
+      var v=row[k]||'';
+      if(k==='price') v='<span class="chip chip-green">'+v+'</span>';
+      else if(k==='rating'||k==='stars') v='<span class="chip chip-amber">'+v+'</span>';
+      else if(k==='name'||k==='title') v='<span style="font-weight:500">'+v+'</span>';
+      html+='<td>'+v+'</td>';
+    });
+    html+='</tr>';
+  });
+  html+='</tbody></table>';
+  document.getElementById('tableArea').innerHTML=html;
+}
+
+function filterTable(q){
+  var col=document.getElementById('colFilter').value;
+  var lower=q.toLowerCase();
+  var filtered=scrapedData.filter(function(row){
+    if(!lower) return true;
+    if(col) return (row[col]||'').toLowerCase().includes(lower);
+    return Object.values(row).some(function(v){ return (v||'').toLowerCase().includes(lower); });
+  });
+  renderTable(filtered);
+}
+
+function clearResults(){
+  scrapedData=[];
+  renderTable([]);
+  ['metRecords','metPages','metTime'].forEach(function(id){ document.getElementById(id).textContent='0'; });
+  document.getElementById('metSuccess').textContent='—';
+  document.getElementById('metTime').textContent='—';
+  document.getElementById('csvBtn').disabled=true;
+  document.getElementById('jsonBtn').disabled=true;
+  document.getElementById('errorBox').style.display='none';
+  document.getElementById('warnBox').style.display='none';
+  setStatus('ok','Cleared');
+}
+
+// ── Analytics ─────────────────────────────────────────────────────────────────
+function updateAnalytics(){
+  if(!scrapedData.length){ document.getElementById('analyticsMsg').textContent='No data.'; return; }
+  document.getElementById('analyticsMsg').textContent='';
+  var prices=scrapedData.map(function(r){ return parseFloat((r.price||'').replace(/[^0-9.]/g,'')); }).filter(function(v){ return !isNaN(v)&&v>0; });
+  if(prices.length){
+    document.getElementById('anAvgPrice').textContent='£'+(prices.reduce(function(a,b){return a+b;},0)/prices.length).toFixed(2);
+    var mx=Math.max.apply(null,prices);
+    var html=prices.slice(0,12).map(function(p,i){
+      var pct=Math.round((p/mx)*100);
+      return '<div class="bar-row"><div class="bar-label">£'+p.toFixed(2)+'</div><div class="bar-bg"><div class="bar-fill" style="width:'+pct+'%"></div></div><div class="bar-val">row '+(i+1)+'</div></div>';
+    }).join('');
+    document.getElementById('analyticsChart').innerHTML='<div style="font-size:11px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.06em;margin-bottom:10px">Price distribution</div>'+html;
+  }
+  var rmap={one:1,two:2,three:3,four:4,five:5};
+  var ratings=scrapedData.map(function(r){ return rmap[(r.rating||'').toLowerCase()]; }).filter(function(v){ return v; });
+  if(ratings.length) document.getElementById('anAvgRating').textContent=(ratings.reduce(function(a,b){return a+b;},0)/ratings.length).toFixed(1)+'/5';
+}
+
+// ── Export ────────────────────────────────────────────────────────────────────
+function exportCSV(){
+  if(!scrapedData.length){ alert('No data.'); return; }
+  var keys=Object.keys(scrapedData[0]);
+  var rows=[keys.join(',')];
+  scrapedData.forEach(function(r){ rows.push(keys.map(function(k){ return '"'+(r[k]||'').replace(/"/g,'""')+'"'; }).join(',')); });
+  download('scraped_data.csv',rows.join('\n'),'text/csv');
+  log('success','Exported '+scrapedData.length+' rows as CSV');
+}
+function exportJSON(){
+  if(!scrapedData.length){ alert('No data.'); return; }
+  download('scraped_data.json',JSON.stringify(scrapedData,null,2),'application/json');
+  log('success','Exported '+scrapedData.length+' rows as JSON');
+}
+function download(name,content,type){
+  var a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([content],{type:type})); a.download=name; a.click();
+}
+
+// ── Presets ───────────────────────────────────────────────────────────────────
+function loadPreset(key,el){
+  document.querySelectorAll('.preset-card').forEach(function(c){ c.classList.remove('active'); });
+  el.classList.add('active');
+  var p=presets[key];
+  if(p.url) document.getElementById('targetUrl').value=p.url;
+  document.getElementById('containerSel').value=p.container||'';
+  document.getElementById('paginationMode').value=p.mode||'pattern';
+  document.getElementById('nextBtnSel').value=p.nextBtn||'li.next a';
+  document.getElementById('paginationUrl').value=p.pattern||'?page={n}';
+  fields=p.fields.map(function(f){ return Object.assign({},f); });
+  renderFields();
+  log('info','Loaded preset: '+key);
+}
+
+// ── Fields ────────────────────────────────────────────────────────────────────
+function renderFields(){
+  var c=document.getElementById('fieldRows'); c.innerHTML='';
+  fields.forEach(function(f,i){
+    var row=document.createElement('div'); row.className='field-row';
+    row.innerHTML=
+      '<input type="text" placeholder="name" value="'+f.name+'" oninput="fields['+i+'].name=this.value"/>'+
+      '<input type="text" placeholder=".selector" value="'+f.selector+'" style="flex:2" oninput="fields['+i+'].selector=this.value"/>'+
+      '<select class="ftype" onchange="fields['+i+'].type=this.value">'+
+        ['text','href','src','attr'].map(function(t){ return '<option'+(f.type===t?' selected':'')+' value="'+t+'">'+t+'</option>'; }).join('')+
+      '</select>'+
+      '<button class="del-btn" onclick="fields.splice('+i+',1);renderFields()">✕</button>';
+    c.appendChild(row);
+  });
+}
+function addField(){ fields.push({name:'field'+(fields.length+1),selector:'',type:'text'}); renderFields(); }
+
+// ── Tabs ──────────────────────────────────────────────────────────────────────
+function switchTab(name,el){
+  document.querySelectorAll('.tab').forEach(function(t){ t.classList.remove('active'); });
+  document.querySelectorAll('.tab-pane').forEach(function(p){ p.classList.remove('active'); });
+  el.classList.add('active');
+  document.getElementById('tab-'+name).classList.add('active');
+}
+
+// ── Validate selector ─────────────────────────────────────────────────────────
+function validateSelector(){
+  var url=document.getElementById('targetUrl').value;
+  var sel=document.getElementById('validateSel').value;
+  if(!url||!sel){ document.getElementById('validateResult').textContent='Enter a URL and selector first.'; return; }
+  if(!apiConnected){ document.getElementById('validateResult').textContent='Connect to backend first.'; return; }
+  document.getElementById('validateResult').textContent='Testing…';
+  fetch(apiBase()+'/validate-selector?url='+encodeURIComponent(url)+'&selector='+encodeURIComponent(sel))
+    .then(function(r){ return r.json(); })
+    .then(function(d){
+      if(d.detail){ document.getElementById('validateResult').textContent='Error: '+d.detail; return; }
+      var msg='✓ '+d.match_count+' matches found';
+      if(d.samples&&d.samples.length) msg+='\nSamples: '+d.samples.slice(0,3).join(' | ');
+      document.getElementById('validateResult').textContent=msg;
+      document.getElementById('validateResult').style.color=d.match_count>0?'var(--green-l)':'var(--red)';
+      log(d.match_count>0?'success':'warn','Selector "'+sel+'" → '+d.match_count+' matches');
+    })
+    .catch(function(e){ document.getElementById('validateResult').textContent='Error: '+e.message; });
+}
+
+// ── Schema builder ────────────────────────────────────────────────────────────
+function fetchSchemaHtml(){
+  var url=document.getElementById('schemaUrl').value;
+  if(!url){ alert('Enter a URL first'); return; }
+  if(!apiConnected){ alert('Connect to backend first'); return; }
+  log('info','Fetching HTML from: '+url);
+  fetch(apiBase()+'/fetch-html?url='+encodeURIComponent(url))
+    .then(function(r){ return r.json(); })
+    .then(function(d){ document.getElementById('schemaPaste').value=d.html||''; log('success','Fetched '+d.total_length+' chars'); autoDetect(); })
+    .catch(function(e){ log('error','Fetch failed: '+e.message); });
+}
+
+function autoDetect(){
+  var html=document.getElementById('schemaPaste').value;
+  if(!html){ document.getElementById('schemaResult').textContent='Paste HTML first.'; return; }
+  var patterns=[
+    {re:/class="[^"]*price/i,   field:'price',    sel:'.price_color', type:'text'},
+    {re:/class="[^"]*title/i,   field:'title',    sel:'.title',       type:'text'},
+    {re:/star-rating/i,         field:'rating',   sel:'.star-rating', type:'attr'},
+    {re:/class="[^"]*name/i,    field:'name',     sel:'.name',        type:'text'},
+    {re:/class="[^"]*date/i,    field:'date',     sel:'.date',        type:'text'},
+    {re:/class="[^"]*author/i,  field:'author',   sel:'.author',      type:'text'},
+    {re:/<h3/i,                 field:'heading',  sel:'h3 a',         type:'text'},
+    {re:/<img /i,               field:'image',    sel:'img',          type:'src'},
+    {re:/href="/i,              field:'link',     sel:'a',            type:'href'}
+  ];
+  var found=patterns.filter(function(p){ return p.re.test(html); });
+  if(!found.length){ document.getElementById('schemaResult').textContent='No patterns detected.'; return; }
+  window._detected=found;
+  var out='<div style="margin-bottom:8px;font-weight:600">Detected '+found.length+' field(s) — click to add:</div>';
+  found.forEach(function(p,i){ out+='<span class="schema-tag" onclick="applyOne('+i+')">'+p.field+' → '+p.sel+'</span>'; });
+  out+='<br/><br/><button class="btn btn-sm btn-primary" onclick="applyDetected()" style="margin-top:6px">Apply all</button>';
+  document.getElementById('schemaResult').innerHTML=out;
+  log('info','Auto-detected '+found.length+' fields');
+}
+
+function applyOne(i){ var p=window._detected[i]; fields.push({name:p.field,selector:p.sel,type:p.type||'text'}); renderFields(); }
+function applyDetected(){
+  if(!window._detected) return;
+  fields=window._detected.map(function(p){ return {name:p.field,selector:p.sel,type:p.type||'text'}; });
+  renderFields();
+  log('success','Applied '+fields.length+' auto-detected fields');
+}
+
+// ── Init ──────────────────────────────────────────────────────────────────────
+loadPreset('ecommerce', document.querySelector('.preset-card.active'));
+checkHealth();
+</script>
+</body>
+</html>
